@@ -8,7 +8,7 @@ fn main() {
         std::process::exit(1);
     }
 
-    match demangle(&args[1], DemangleFlags::COMPLETE) {
+    match demangle(&args[1], DemangleFlags::COMPLETE, None) {
         Ok(s) => {
             println!("{}", s);
         }

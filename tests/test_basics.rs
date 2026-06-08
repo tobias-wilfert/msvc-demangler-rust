@@ -3,7 +3,7 @@ extern crate msvc_demangler;
 use msvc_demangler::{demangle, DemangleFlags};
 
 fn expect_with_flags(input: &str, reference: &str, flags: u32) {
-    let demangled = demangle(input, DemangleFlags::from_bits(flags).unwrap());
+    let demangled = demangle(input, DemangleFlags::from_bits(flags).unwrap(), None);
     let reference = reference.to_owned();
     if let Ok(demangled) = demangled {
         assert_eq!(demangled, reference);
@@ -14,13 +14,23 @@ fn expect_with_flags(input: &str, reference: &str, flags: u32) {
 
 // For cases where undname demangles differently/better than we do.
 fn expect_failure(input: &str, reference: &str) {
-    let demangled = demangle(input, DemangleFlags::COMPLETE).unwrap();
+    let demangled = demangle(input, DemangleFlags::COMPLETE, None).unwrap();
     let reference = reference.to_owned();
     assert_ne!(demangled, reference);
 }
 // std::basic_filebuf<char,struct std::char_traits<char> >::basic_filebuf<char,struct std::char_traits<char> >
 // std::basic_filebuf<char,struct std::char_traits<char> >::"operator ctor"
 // "operator ctor" = ?0
+
+fn deeply_nested_pointer_symbol(depth: usize) -> String {
+    let mut s = String::with_capacity(5 + depth * 3 + 1);
+    s.push_str("?x@@3");
+    for _ in 0..depth {
+        s.push_str("PEA");
+    }
+    s.push('X');
+    s
+}
 
 #[test]
 fn other_tests() {
@@ -873,4 +883,11 @@ fn gh_issues() {
         "??$TypedThrowBadVariantAccess@AEBV?$IdType@VGpuDiskCacheDawnWebGPU@gpu@@H$0?IAAAAAAA@$00$S@base@@@variant_internal@absl@@YAAEBV?$IdType@VGpuDiskCacheDawnWebGPU@gpu@@H$0?IAAAAAAA@$00$S@base@@XZ",
         "class base::IdType<class gpu::GpuDiskCacheDawnWebGPU,int,-2147483648,1> const & __cdecl absl::variant_internal::TypedThrowBadVariantAccess<class base::IdType<class gpu::GpuDiskCacheDawnWebGPU,int,-2147483648,1> const &>(void)"
     );
+}
+
+#[test]
+fn deeply_nested_symbol_is_rejected_not_crashed() {
+    let input = deeply_nested_pointer_symbol(50_000);
+    let error = demangle(&input, DemangleFlags::llvm(), Some(128)).unwrap_err();
+    assert!(error.is_recursion_limit_exceeded());
 }

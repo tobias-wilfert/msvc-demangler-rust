@@ -16,7 +16,7 @@ fn main() {
     };
 
     let print_demangled = |sym: &str| {
-        let parsed = match msvc_demangler::parse(sym) {
+        let parsed = match msvc_demangler::parse(sym, None) {
             Ok(parsed) => parsed,
             Err(err) => {
                 eprintln!("error: {}", err);
